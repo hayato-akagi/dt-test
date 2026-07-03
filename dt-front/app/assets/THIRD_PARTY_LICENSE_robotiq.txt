@@ -1,0 +1,13 @@
+robotiq_2f85.obj is derived from the visual meshes in:
+
+  https://github.com/a-price/robotiq_arg85_description
+
+package.xml in that repository declares:
+
+  <license>BSD</license>
+
+No standalone LICENSE file with full text is present upstream at the
+commit this mesh was generated from. The mesh here is a static merge
+(via trimesh) of that repository's per-link STL visual geometry at the
+URDF's default (all-zero) joint configuration; no code from that
+repository is otherwise reused.

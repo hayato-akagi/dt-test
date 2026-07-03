@@ -1,0 +1,129 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://dt-simulation.local/schema/recipe_schema.json",
+  "title": "Recipe",
+  "description": "dt-back/dt-front共通の時系列レシピJSONスキーマ（docs/RECIPE_JSON.md準拠）",
+  "type": "object",
+  "required": ["recipe_id", "generated_at", "total_duration_sec", "objects", "timeline"],
+  "additionalProperties": false,
+  "properties": {
+    "recipe_id": {
+      "type": "string",
+      "description": "レシピ一意ID"
+    },
+    "generated_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "生成日時（ISO8601）"
+    },
+    "total_duration_sec": {
+      "type": "number",
+      "minimum": 0,
+      "description": "レシピ全体の実機所要時間（秒）"
+    },
+    "objects": {
+      "type": "array",
+      "description": "登場オブジェクトの初期状態一覧",
+      "items": { "$ref": "#/$defs/objectDef" }
+    },
+    "timeline": {
+      "type": "array",
+      "description": "イベントの時系列配列",
+      "items": { "$ref": "#/$defs/timelineEvent" }
+    },
+    "error": {
+      "description": "エラー情報（将来拡張、現時点未使用）。非nullの場合timelineは空",
+      "oneOf": [
+        { "type": "null" },
+        { "$ref": "#/$defs/errorInfo" }
+      ]
+    }
+  },
+  "$defs": {
+    "pose": {
+      "type": "object",
+      "required": ["position", "rotation"],
+      "additionalProperties": false,
+      "properties": {
+        "position": {
+          "type": "array",
+          "items": { "type": "number" },
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "rotation": {
+          "type": "array",
+          "description": "クォータニオン [x, y, z, w]",
+          "items": { "type": "number" },
+          "minItems": 4,
+          "maxItems": 4
+        }
+      }
+    },
+    "objectDef": {
+      "type": "object",
+      "required": ["object_id", "type", "initial_pose"],
+      "additionalProperties": false,
+      "properties": {
+        "object_id": { "type": "string" },
+        "type": {
+          "type": "string",
+          "enum": ["robot", "hand", "workpiece", "stage", "transport", "fixture"]
+        },
+        "initial_parent": {
+          "type": ["string", "null"]
+        },
+        "initial_pose": { "$ref": "#/$defs/pose" }
+      }
+    },
+    "timelineEvent": {
+      "type": "object",
+      "required": ["event_id", "depends_on", "time_offset", "duration_sec", "actor", "action", "target", "params"],
+      "additionalProperties": false,
+      "properties": {
+        "event_id": { "type": "string" },
+        "depends_on": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "先行event_idの配列。空配列なら同一actorの前イベント完了時刻（なければレシピ開始時刻）を起点とする"
+        },
+        "time_offset": {
+          "type": ["number", "null"],
+          "description": "確定後の絶対開始時刻（秒）。dt-backがdepends_on解決後に書き込む"
+        },
+        "duration_sec": {
+          "type": "number",
+          "minimum": 0
+        },
+        "actor": {
+          "type": "string",
+          "description": "動作主体のobject_id"
+        },
+        "action": {
+          "type": "string",
+          "enum": ["move_joint", "grasp", "release", "tool_change", "transport", "wait"]
+        },
+        "target": {
+          "type": ["string", "null"]
+        },
+        "params": {
+          "type": "object",
+          "description": "action別の付加パラメータ"
+        }
+      }
+    },
+    "errorInfo": {
+      "type": "object",
+      "required": ["code", "event_id", "message"],
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "type": "string",
+          "enum": ["GRASP_ON_EMPTY", "PLACE_ON_OCCUPIED"]
+        },
+        "event_id": { "type": "string" },
+        "message": { "type": "string" }
+      }
+    }
+  }
+}
